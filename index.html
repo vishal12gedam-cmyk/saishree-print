@@ -412,6 +412,26 @@
   <script type="module">
     // लाईव्ह सिंकसाठी तुमचा Firebase config येथे पेस्ट करा (null असल्यास फक्त याच डिव्हाइसवर चालते)
     const FIREBASE_CONFIG = null;
+    // Google Apps Script ची /exec लिंक खालील अवतरण चिन्हांत पेस्ट करा
+    const UPLOAD_URL = '';
+    let uploading = false;
+
+    async function uploadToDrive(job) {
+      const res = await fetch(UPLOAD_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          token: job.id,
+          customer: job.customerName,
+          fileName: job.fileName,
+          mime: job.fileType,
+          spec: job.specSummary,
+          total: job.total,
+          data: uploadedFileData.dataUrl.split(',')[1]
+        })
+      });
+      const out = await res.json();
+      if (!out.ok) throw new Error(out.error);
+    }
     let initializeApp, getAuth, signInAnonymously, signInWithCustomToken;
     let getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot;
     const JOBS_KEY = 'saishree_print_jobs_v1';
@@ -938,6 +958,27 @@
         createdAt: new Date().toISOString()
       };
 
+      if (UPLOAD_URL) {
+        if (!uploadedFileData) return showToast('आधी फाईल निवडा', 'error');
+        if (uploading) return;
+        uploading = true;
+        const btn = document.getElementById('submitPrintJobBtn');
+        btn.disabled = true;
+        btn.style.opacity = '0.6';
+        showToast('फाईल पाठवत आहे, कृपया थांबा...');
+        try {
+          await uploadToDrive(newJob);
+        } catch (err) {
+          console.error(err);
+          showToast('फाईल पोहोचली नाही. पुन्हा प्रयत्न करा.', 'error');
+          return;
+        } finally {
+          uploading = false;
+          btn.disabled = false;
+          btn.style.opacity = '';
+        }
+      }
+
       activeCustomerToken = token;
 
       if (db && currentUser) {
@@ -982,6 +1023,7 @@
       updateCustomerStatusTracker();
       const digits = settings.phone.replace(/\D/g, '').slice(-10);
       document.getElementById('whatsappBtn').href = `https://wa.me/91${digits}?text=${encodeURIComponent(card.dataset.receiptText)}`;
+      if (UPLOAD_URL) document.getElementById('whatsappBtn').textContent = 'WhatsApp वर कळवा (फाईल पोहोचली आहे)';
       showToast(`टोकन #${newJob.id} तयार. ₹${newJob.total.toFixed(2)} रोख द्या.`, 'success');
     }
 
