@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saishree Online Center | साईश्री ऑनलाईन सेंटर - QR Print Shop</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      font-family: 'Noto Sans Devanagari', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      .printing, .printing * { visibility: visible; }
+      .printing { position: fixed; left: 0; top: 0; width: 100%; box-shadow: none !important; }
+      .no-print, .printing .no-print { display: none !important; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+  <!-- Toast / Message Box -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none no-print"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-base shadow-sm shrink-0">
+          <i data-lucide="printer" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="brandTitle" class="font-bold text-base sm:text-lg leading-tight truncate">Saishree Online Center</h1>
+          <p id="brandSubtitle" class="text-xs text-slate-500 truncate">दसरा चौक, सिंदेवाही, जि. चंद्रपूर, 441222 • प्रो. विशाल सुरेश गेडाम</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div id="syncStatusBadge" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span id="syncStatusText">Connecting...</span>
+        </div>
+        <button id="langToggleBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 transition cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="languages" class="w-4 h-4"></i>
+          <span>मराठी / EN</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-6xl mx-auto px-4 pb-2.5 flex gap-2 overflow-x-auto">
+      <button data-tab="owner" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-2" type="button">
+        <i data-lucide="qr-code" class="w-4 h-4"></i>
+        <span data-i18n="tabOwner">Shop QR Setup</span>
+      </button>
+      <button data-tab="customer" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-2" type="button">
+        <i data-lucide="smartphone" class="w-4 h-4"></i>
+        <span data-i18n="tabCustomer">Customer View</span>
+      </button>
+      <button data-tab="queue" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-2" type="button">
+        <i data-lucide="list-ordered" class="w-4 h-4"></i>
+        <span data-i18n="tabQueue">Print Queue</span>
+        <span id="queueBadge" class="px-2 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-700 font-bold">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- ==================== 1. SHOP OWNER SETUP / QR GENERATOR ==================== -->
+    <section id="view-owner" class="tab-view space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Settings Form -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900" data-i18n="ownerHeading">Shop Owner Setup & QR Generator</h2>
+            <p class="text-sm text-slate-500 mt-1" data-i18n="ownerSub">दुकान माहिती आणि प्रिंट दर सेट करा. पेमेंट फक्त रोख (Cash) स्वीकारले जाईल.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="shopNameLabel">Shop Name (दुकान नाव)</label>
+              <input id="shopNameInput" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="propLabel">Proprietor (प्रो.)</label>
+              <input id="shopPropInput" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="phoneLabel">Owner Mobile (मोबाईल)</label>
+              <input id="shopPhoneInput" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="addressLabel">Address (पत्ता)</label>
+              <input id="shopAddressInput" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="portalUrlLabel">Customer Portal Base URL</label>
+              <input id="portalUrlInput" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 space-y-3">
+            <h3 class="text-sm font-bold text-slate-800" data-i18n="pricingHeading">Document Print Pricing (₹ per page)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Black &amp; White (₹ / page)</label>
+                <input id="rateBwInput" type="number" min="1" step="1" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold" />
+              </div>
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Color Print (₹ / page)</label>
+                <input id="rateColorInput" type="number" min="1" step="1" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button id="saveSettingsBtn" type="button" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer flex items-center gap-2">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span data-i18n="saveAndGenerate">Save & Update QR Standee</span>
+            </button>
+            <button id="copyPortalLinkBtn" type="button" class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition cursor-pointer flex items-center gap-2">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span data-i18n="copyLink">Copy Customer Link</span>
+            </button>
+            <button id="openCustomerFromOwnerBtn" type="button" class="px-4 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-sm transition cursor-pointer flex items-center gap-2">
+              <i data-lucide="external-link" class="w-4 h-4"></i>
+              <span data-i18n="testCustomerView">Open Customer View</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Printable QR Standee Card -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div id="standeeCard" class="print-target w-full max-w-sm bg-white rounded-3xl border-2 border-indigo-600 shadow-lg overflow-hidden">
+            <div class="bg-indigo-600 text-white px-6 py-5 text-center">
+              <p class="text-xs uppercase tracking-widest font-semibold opacity-90" data-i18n="standeeTop">Scan & Print • स्कॅन करा आणि प्रिंट घ्या</p>
+              <h3 id="standeeShopName" class="text-2xl font-extrabold mt-1">Saishree Online Center</h3>
+              <p id="standeeProp" class="text-xs font-semibold text-indigo-100 mt-0.5">Prop. Vishal Suresh Gedam</p>
+              <p id="standeeAddress" class="text-xs opacity-95 mt-1">Dasra Chowk, Sindewahi, Dist. Chandrapur, 441222</p>
+              <p id="standeePhone" class="text-xs font-bold mt-1">📞 9185290526</p>
+            </div>
+
+            <div class="p-6 flex flex-col items-center space-y-4">
+              <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-inner">
+                <div id="standeeQrContainer" class="flex items-center justify-center"></div>
+              </div>
+
+              <div class="w-full grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 flex justify-between">
+                  <span class="text-slate-600">B&amp;W / page</span>
+                  <span id="standeeRateBw" class="font-bold text-slate-900">₹5</span>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 flex justify-between">
+                  <span class="text-slate-600">Color / page</span>
+                  <span id="standeeRateColor" class="font-bold text-slate-900">₹10</span>
+                </div>
+              </div>
+
+              <div class="w-full text-center border-t border-dashed border-slate-300 pt-3">
+                <p class="text-[11px] text-slate-600 font-medium" data-i18n="standeeHint">Upload File → Get Token → Pay Cash at Counter</p>
+                <div class="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
+                  <i data-lucide="banknote" class="w-3.5 h-3.5"></i>
+                  <span data-i18n="cashOnlyBadge">रोख पेमेंट / Cash Only</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 mt-4 w-full max-w-sm no-print">
+            <button id="printStandeeBtn" type="button" class="flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition cursor-pointer flex items-center justify-center gap-2">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span data-i18n="printStandee">Print Standee</span>
+            </button>
+            <button id="downloadStandeeBtn" type="button" class="flex-1 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm transition cursor-pointer flex items-center justify-center gap-2">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span data-i18n="downloadQr">Download QR</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. CUSTOMER PORTAL VIEW ==================== -->
+    <section id="view-customer" class="tab-view hidden space-y-6">
+      <div class="bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-wider font-semibold text-indigo-100" data-i18n="customerBannerTag">Self-Service Print Portal • सेल्फ-सर्व्हिस प्रिंट</p>
+          <h2 id="customerShopTitle" class="text-xl sm:text-2xl font-extrabold mt-0.5">Saishree Online Center</h2>
+          <p id="customerShopAddress" class="text-xs sm:text-sm text-indigo-100 mt-1">Prop. Vishal Suresh Gedam • Dasra Chowk, Sindewahi, Dist. Chandrapur, 441222 • 📞 9185290526</p>
+        </div>
+        <div class="bg-white/15 backdrop-blur rounded-xl px-4 py-2.5 text-xs flex items-center gap-2">
+          <i data-lucide="banknote" class="w-5 h-5 text-amber-300"></i>
+          <div>
+            <div class="font-semibold text-indigo-100" data-i18n="paymentModeLabel">Payment Mode</div>
+            <div class="text-sm font-bold text-white" data-i18n="cashAtCounterShort">रोख / Cash at Counter</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Upload & Options -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- File Upload Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+            <h3 class="font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+              <i data-lucide="upload-cloud" class="w-5 h-5 text-indigo-600"></i>
+              <span data-i18n="step1Upload">1. Upload Document / Photo (फाईल अपलोड करा)</span>
+            </h3>
+
+            <label id="dropZone" class="flex flex-col items-center justify-center border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/40 rounded-2xl p-6 text-center cursor-pointer transition">
+              <div class="w-12 h-12 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mb-2">
+                <i data-lucide="file-up" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-800" data-i18n="dropHint">Tap to choose PDF, DOCX, JPG, or PNG</p>
+              <p class="text-xs text-slate-500 mt-1" data-i18n="dropSub">Preview supported for images & PDFs (Local demo preview)</p>
+              <input id="fileInput" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" class="hidden" />
+            </label>
+
+            <!-- File Preview Area -->
+            <div id="filePreviewBox" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p id="previewFileName" class="text-sm font-bold text-slate-900 truncate"></p>
+                  <p id="previewFileMeta" class="text-xs text-slate-500"></p>
+                </div>
+                <button id="removeFileBtn" type="button" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer" data-i18n="removeFile">Remove</button>
+              </div>
+              <div id="previewMediaContainer" class="rounded-lg overflow-hidden bg-white border border-slate-200 flex items-center justify-center min-h-[140px]"></div>
+            </div>
+          </div>
+
+          <!-- Job Type & Options Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+            <h3 class="font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+              <i data-lucide="sliders" class="w-5 h-5 text-indigo-600"></i>
+              <span data-i18n="step2Options">2. Print Settings (प्रिंट सेटिंग्ज)</span>
+            </h3>
+
+            <!-- Document Print Options -->
+            <div id="docOptionsPanel" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="docColorLabel">Color Mode (प्रिंट प्रकार)</label>
+                <select id="docColorSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium">
+                  <option value="bw">Black &amp; White (₹5 / page)</option>
+                  <option value="color">Color Print (₹10 / page)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="paperSizeLabel">Paper Size (पेपर साईज)</label>
+                <select id="paperSizeSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium">
+                  <option value="A4">A4</option>
+                  <option value="Legal">Legal</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="sidesLabel">Sides (बाजू)</label>
+                <select id="sidesSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium">
+                  <option value="single">Single-sided (एक बाजू)</option>
+                  <option value="double">Duplex / Double-sided (दोन्ही बाजू)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="pagesCountLabel">Total Pages (एकूण पाने)</label>
+                <input id="pagesCountInput" type="number" min="1" max="1000" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="pageRangeLabel">Page Range (पृष्ठ श्रेणी)</label>
+                <input id="pageRangeInput" type="text" value="All" placeholder="e.g. All or 1-5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+            </div>
+
+            <!-- Common Copies -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="copiesLabel">Number of Copies (प्रती)</label>
+                <input id="copiesInput" type="number" min="1" max="500" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5" data-i18n="customerNameLabel">Your Name / Mobile (नाव / मोबाईल)</label>
+                <input id="customerNameInput" type="text" placeholder="e.g. Rahul Patil - 98xxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Bill Calculation & Cash Payment Notice -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+            <h3 class="font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+              <i data-lucide="receipt" class="w-5 h-5 text-indigo-600"></i>
+              <span data-i18n="step3Payment">3. Total Bill & Cash Payment (एकूण बिल व रोख पेमेंट)</span>
+            </h3>
+
+            <div class="bg-slate-50 rounded-xl p-4 space-y-2.5 text-sm border border-slate-200">
+              <div class="flex justify-between">
+                <span id="calcBaseLabel" class="text-slate-600">Print Charges</span>
+                <span id="calcPrintCost" class="font-semibold">₹5.00</span>
+              </div>
+              <div class="border-t border-slate-200 pt-2.5 flex justify-between items-baseline">
+                <span class="font-bold text-slate-900" data-i18n="totalPayable">Total Payable (एकूण बिल)</span>
+                <span id="calcTotalCost" class="text-3xl font-extrabold text-indigo-600">₹5.00</span>
+              </div>
+            </div>
+
+            <!-- Cash Only Notice Box -->
+            <div class="p-4 rounded-2xl border-2 border-amber-300 bg-amber-50 space-y-2">
+              <div class="flex items-center gap-2 text-amber-900 font-bold text-sm">
+                <i data-lucide="banknote" class="w-5 h-5 text-amber-600 shrink-0"></i>
+                <span data-i18n="cashBoxTitle">Payment: रोख / Cash at Counter</span>
+              </div>
+              <p class="text-xs text-amber-900/90 leading-relaxed" data-i18n="cashBoxNote">
+                प्रिंटआऊट घेताना कृपया काउंटरवर रोख (Cash) रक्कम द्या. टोकन तयार केल्यानंतर तुमचा टोकन नंबर काउंटरवर दाखवा.
+              </p>
+            </div>
+
+            <button id="submitPrintJobBtn" type="button" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+              <i data-lucide="ticket" class="w-4 h-4"></i>
+              <span data-i18n="generateTokenBtn">Confirm Order & Generate Token</span>
+            </button>
+          </div>
+
+          <!-- Customer Token / Receipt Box -->
+          <div id="customerReceiptCard" class="print-target hidden bg-white rounded-2xl border-2 border-emerald-500 p-5 shadow-md space-y-3">
+            <div class="flex items-center justify-between border-b border-dashed border-slate-300 pb-3">
+              <div>
+                <p class="text-xs font-semibold text-emerald-700 uppercase" data-i18n="tokenGenerated">Print Token Generated</p>
+                <h4 id="receiptToken" class="text-2xl font-extrabold text-slate-900 font-mono">#PRT-0000</h4>
+              </div>
+              <span id="receiptLiveStatus" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">Pending</span>
+            </div>
+            <div id="receiptDetails" class="text-xs space-y-1.5 text-slate-700"></div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1.5 no-print">
+              <div class="font-bold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="activity" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span data-i18n="liveStatusTracker">Live Order Status (लाईव्ह स्टेटस)</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500 pt-1">
+                <span id="stepPending" class="text-amber-700 font-bold">● Pending</span>
+                <span id="stepPrinting">○ Printing</span>
+                <span id="stepDone">○ Done</span>
+              </div>
+            </div>
+            <a id="whatsappBtn" target="_blank" rel="noopener" class="no-print block text-center py-3 rounded-xl bg-emerald-700 text-white text-sm font-bold">WhatsApp वर ऑर्डर पाठवा (फाईल सोबत जोडा)</a>
+            <div class="flex gap-2 pt-2 no-print">
+              <button id="printReceiptBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer" data-i18n="printReceipt">Print Token</button>
+              <button id="downloadReceiptBtn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-800 text-xs font-semibold cursor-pointer" data-i18n="downloadReceipt">Download TXT</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. PRINT QUEUE / COUNTER DASHBOARD ==================== -->
+    <section id="view-queue" class="tab-view hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900" data-i18n="queueHeading">Counter Print Queue</h2>
+          <p class="text-sm text-slate-500" data-i18n="queueSub">ग्राहकांचे डॉक्युमेंट प्रिंट ऑर्डर तपासा, काउंटरवर रोख रक्कम घ्या आणि थर्मल स्लिप प्रिंट करा.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input id="queueSearchInput" type="text" placeholder="Search Token / Name..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm w-full sm:w-56" />
+          <select id="queueFilterSelect" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium">
+            <option value="ALL">All Status</option>
+            <option value="Pending">Pending</option>
+            <option value="Printing">Printing</option>
+            <option value="Done">Done</option>
+          </select>
+          <button id="soundToggleBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer flex items-center gap-1.5" title="Toggle new order alert sound">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+            <span id="soundToggleText">Sound ON</span>
+          </button>
+          <button id="addDemoJobBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold cursor-pointer">
+            + Demo Job
+          </button>
+        </div>
+      </div>
+
+      <!-- Queue Cards -->
+      <div id="queueList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+  </main>
+
+  <div id="thermalSlipWrapper" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-4 w-full max-w-xs max-h-full overflow-y-auto">
+      <div id="thermalSlipContent" class="font-mono text-xs space-y-1 p-2"></div>
+      <div class="flex gap-2 mt-3 no-print">
+        <button id="printThermalSlipBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold">प्रिंट</button>
+        <button id="closeThermalSlipBtn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">बंद करा</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    // लाईव्ह सिंकसाठी तुमचा Firebase config येथे पेस्ट करा (null असल्यास फक्त याच डिव्हाइसवर चालते)
+    const FIREBASE_CONFIG = null;
+    let initializeApp, getAuth, signInAnonymously, signInWithCustomToken;
+    let getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot;
+    const JOBS_KEY = 'saishree_print_jobs_v1';
+
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEYS = {
+      SETTINGS: 'saishree_print_shop_settings_v4',
+      LANG: 'saishree_print_shop_lang_v4'
+    };
+
+    const DEFAULT_SETTINGS = {
+      shopName: 'Saishree Online Center',
+      shopNameMr: 'साईश्री ऑनलाईन सेंटर',
+      proprietor: 'Vishal Suresh Gedam',
+      address: 'Dasra Chowk, Sindewahi, Dist. Chandrapur',
+      phone: '9185290526',
+      portalUrl: window.location.origin + window.location.pathname,
+      rates: {
+        bw: 5,
+        color: 10
+      }
+    };
+
+    const I18N = {
+      en: {
+        tabOwner: 'Shop QR Setup',
+        tabCustomer: 'Customer View',
+        tabQueue: 'Print Queue',
+        ownerHeading: 'Shop Owner Setup & QR Generator',
+        ownerSub: 'Configure shop details and Document Print rates (B&W ₹5, Color ₹10). Cash Only.',
+        shopNameLabel: 'Shop Name',
+        phoneLabel: 'Owner Mobile',
+        addressLabel: 'Shop Address',
+        portalUrlLabel: 'Customer Portal Base URL',
+        pricingHeading: 'Document Print Pricing (₹ per page)',
+        saveAndGenerate: 'Save & Update QR Standee',
+        copyLink: 'Copy Customer Link',
+        testCustomerView: 'Open Customer View',
+        standeeTop: 'Scan & Print Self-Service',
+        standeeHint: 'Upload File → Get Token → Pay Cash at Counter',
+        cashOnlyBadge: 'Cash Only / रोख पेमेंट',
+        printStandee: 'Print Standee',
+        downloadQr: 'Download QR',
+        customerBannerTag: 'Self-Service Print Portal',
+        paymentModeLabel: 'Payment Mode',
+        cashAtCounterShort: 'Cash at Counter',
+        step1Upload: '1. Upload Document',
+        dropHint: 'Tap to choose PDF, DOCX, JPG, or PNG',
+        dropSub: 'Preview supported for images & small PDFs (under 650KB synced live)',
+        removeFile: 'Remove',
+        step2Options: '2. Select Print Settings',
+        docColorLabel: 'Color Mode',
+        paperSizeLabel: 'Paper Size',
+        sidesLabel: 'Sides',
+        pagesCountLabel: 'Total Pages',
+        pageRangeLabel: 'Page Range',
+        copiesLabel: 'Number of Copies',
+        customerNameLabel: 'Your Name / Mobile',
+        step3Payment: '3. Total Bill & Cash Payment',
+        totalPayable: 'Total Payable',
+        cashBoxTitle: 'Payment: Cash at Counter',
+        cashBoxNote: 'Please pay cash at the counter when collecting your printout. Show your token number to the operator.',
+        generateTokenBtn: 'Confirm Order & Generate Token',
+        tokenGenerated: 'Print Token Generated',
+        liveStatusTracker: 'Live Order Status',
+        printReceipt: 'Print Token',
+        downloadReceipt: 'Download TXT',
+        queueHeading: 'Counter Print Queue',
+        queueSub: 'Real-time Document Print orders synced across devices. Collect Cash at counter and print thermal slips.'
+      },
+      mr: {
+        tabOwner: 'दुकान QR सेटअप',
+        tabCustomer: 'ग्राहक पोर्टल',
+        tabQueue: 'प्रिंट क्यू',
+        ownerHeading: 'दुकान मालक सेटअप आणि QR जनरेटर',
+        ownerSub: 'दुकान माहिती आणि डॉक्युमेंट प्रिंट दर (B&W ₹5, Color ₹10) सेट करा. पेमेंट फक्त रोख (Cash).',
+        shopNameLabel: 'दुकान नाव',
+        phoneLabel: 'मोबाईल नंबर',
+        addressLabel: 'पत्ता',
+        portalUrlLabel: 'ग्राहक पोर्टल लिंक',
+        pricingHeading: 'डॉक्युमेंट प्रिंट दर (₹ प्रति पान)',
+        saveAndGenerate: 'सेव्ह करा व QR अपडेट करा',
+        copyLink: 'ग्राहक लिंक कॉपी करा',
+        testCustomerView: 'ग्राहक पोर्टल उघडा',
+        standeeTop: 'स्कॅन करा आणि प्रिंट घ्या',
+        standeeHint: 'फाईल अपलोड करा → टोकन घ्या → काउंटरवर रोख पैसे द्या',
+        cashOnlyBadge: 'फक्त रोख / Cash Only',
+        printStandee: 'स्टँडी प्रिंट करा',
+        downloadQr: 'QR डाउनलोड',
+        customerBannerTag: 'सेल्फ-सर्व्हिस प्रिंट पोर्टल',
+        paymentModeLabel: 'पेमेंट पद्धत',
+        cashAtCounterShort: 'रोख / Cash at Counter',
+        step1Upload: '१. डॉक्युमेंट अपलोड करा',
+        dropHint: 'PDF, DOCX, JPG किंवा PNG निवडण्यासाठी टॅप करा',
+        dropSub: 'इमेज व लहान PDF (650KB पर्यंत) लाईव्ह प्रिव्ह्यू व डाउनलोडसाठी सिंक होतील',
+        removeFile: 'काढा',
+        step2Options: '२. प्रिंट सेटिंग्ज निवडा',
+        docColorLabel: 'प्रिंट प्रकार',
+        paperSizeLabel: 'पेपर साईज',
+        sidesLabel: 'बाजू',
+        pagesCountLabel: 'एकूण पाने',
+        pageRangeLabel: 'पृष्ठ श्रेणी',
+        copiesLabel: 'प्रती संख्या',
+        customerNameLabel: 'तुमचे नाव / मोबाईल',
+        step3Payment: '३. एकूण बिल व रोख पेमेंट',
+        totalPayable: 'एकूण देय रक्कम',
+        cashBoxTitle: 'पेमेंट: रोख / Cash at Counter',
+        cashBoxNote: 'प्रिंटआऊट घेताना कृपया काउंटरवर रोख (Cash) रक्कम द्या. टोकन तयार केल्यानंतर तुमचा टोकन नंबर काउंटरवर दाखवा.',
+        generateTokenBtn: 'ऑर्डर कन्फर्म करा व टोकन मिळवा',
+        tokenGenerated: 'प्रिंट टोकन तयार झाले',
+        liveStatusTracker: 'लाईव्ह ऑर्डर स्टेटस',
+        printReceipt: 'टोकन प्रिंट करा',
+        downloadReceipt: 'TXT डाउनलोड',
+        queueHeading: 'काउंटर प्रिंट क्यू (Live Queue)',
+        queueSub: 'सर्व मोबाईलवरून आलेले डॉक्युमेंट प्रिंट ऑर्डर येथे लाईव्ह दिसतील. रोख रक्कम घ्या व स्लिप प्रिंट करा.'
+      }
+    };
+
+    // Firebase globals (strict artifact paths & auth-first)
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'saishree-print-shop';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeJobs = null;
+    let initialSnapshotDone = false;
+    let soundEnabled = true;
+
+    let settings = loadSettings();
+    let jobs = [];
+    let activeCustomerToken = null;
+    let currentLang = DEFAULT_LANG();
+    let currentTab = 'owner';
+    let uploadedFileData = null;
+
+    function DEFAULT_LANG() {
+      try {
+        return localStorage.getItem(STORAGE_KEYS.LANG) || 'mr';
+      } catch (e) {
+        return 'mr';
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (!raw) return structuredClone(DEFAULT_SETTINGS);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_SETTINGS),
+          ...parsed,
+          rates: {
+            bw: Number(parsed?.rates?.bw) || 5,
+            color: Number(parsed?.rates?.color) || 10
+          }
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_SETTINGS);
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+      } catch (e) {
+        showToast('Storage error saving settings', 'error');
+      }
+    }
+
+    function setSyncStatus(status, label) {
+      const badge = document.getElementById('syncStatusBadge');
+      const text = document.getElementById('syncStatusText');
+      if (!badge || !text) return;
+      text.textContent = label;
+      if (status === 'live') {
+        badge.className = 'px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5';
+        badge.querySelector('span').className = 'w-2 h-2 rounded-full bg-emerald-500';
+      } else if (status === 'offline') {
+        badge.className = 'px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 text-xs font-bold flex items-center gap-1.5';
+        badge.querySelector('span').className = 'w-2 h-2 rounded-full bg-rose-500';
+      } else {
+        badge.className = 'px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1.5';
+        badge.querySelector('span').className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+      }
+    }
+
+    function playNewOrderChime() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.36);
+      } catch (e) {
+        // Ignore audio autoplay restrictions
+      }
+    }
+
+    async function initFirebase() {
+      try {
+        const injected = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const firebaseConfig = FIREBASE_CONFIG || injected;
+        if (!firebaseConfig) {
+          setSyncStatus('offline', 'फक्त या डिव्हाइसवर');
+          return;
+        }
+        const base = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-';
+        ({ initializeApp } = await import(base + 'app.js'));
+        ({ getAuth, signInAnonymously, signInWithCustomToken } = await import(base + 'auth.js'));
+        ({ getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } = await import(base + 'firestore.js'));
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          setSyncStatus('offline', 'Auth Required');
+          return;
+        }
+
+        setSyncStatus('live', 'Live Sync ON');
+        subscribeToJobs();
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        setSyncStatus('offline', 'Sync Offline');
+        showToast('Could not connect to live sync database', 'error');
+      }
+    }
+
+    function getJobsCollection() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'print_jobs');
+    }
+
+    function subscribeToJobs() {
+      if (!db || !currentUser) return;
+      if (unsubscribeJobs) unsubscribeJobs();
+
+      unsubscribeJobs = onSnapshot(
+        getJobsCollection(),
+        (snapshot) => {
+          const prevIds = new Set(jobs.map((j) => j.id));
+          const loaded = [];
+          snapshot.forEach((docSnap) => {
+            loaded.push({ id: docSnap.id, ...docSnap.data() });
+          });
+
+          // Sort newest first in JS memory (no orderBy query)
+          loaded.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+          jobs = loaded;
+
+          // Alert sound & toast if new order arrives after initial load
+          if (initialSnapshotDone) {
+            const newOrders = jobs.filter((j) => !prevIds.has(j.id));
+            if (newOrders.length > 0 && currentTab === 'queue') {
+              playNewOrderChime();
+              showToast(`New Order: #${newOrders[0].id} (${newOrders[0].customerName})`, 'success');
+            }
+          }
+          initialSnapshotDone = true;
+
+          updateQueueBadge();
+          if (currentTab === 'queue') renderQueue();
+          updateCustomerStatusTracker();
+        },
+        (err) => {
+          console.error('Snapshot error:', err);
+          setSyncStatus('offline', 'Sync Error');
+        }
+      );
+    }
+
+    // ==================== TOAST ====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    // ==================== I18N & TABS ====================
+    function applyLanguage() {
+      const dict = I18N[currentLang] || I18N.en;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      const isDefault = settings.shopName === DEFAULT_SETTINGS.shopName;
+      document.getElementById('brandTitle').textContent =
+        currentLang === 'mr' && isDefault ? DEFAULT_SETTINGS.shopNameMr : settings.shopName;
+      document.getElementById('brandSubtitle').textContent = `${settings.address} • प्रो. ${settings.proprietor}`;
+      try {
+        localStorage.setItem(STORAGE_KEYS.LANG, currentLang);
+      } catch (e) {}
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-view').forEach((v) => v.classList.add('hidden'));
+      const activeView = document.getElementById(`view-${tabName}`);
+      if (activeView) activeView.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const isActive = btn.getAttribute('data-tab') === tabName;
+        btn.className = isActive
+          ? 'tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer bg-indigo-600 text-white shadow-xs flex items-center gap-2'
+          : 'tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-2';
+      });
+
+      if (tabName === 'customer') {
+        syncCustomerHeader();
+        recalculatePrice();
+      } else if (tabName === 'queue') {
+        renderQueue();
+      } else if (tabName === 'owner') {
+        renderStandee();
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== OWNER SETUP & QR STANDEE ====================
+    function populateOwnerInputs() {
+      document.getElementById('shopNameInput').value = settings.shopName;
+      document.getElementById('shopPropInput').value = settings.proprietor;
+      document.getElementById('shopPhoneInput').value = settings.phone;
+      document.getElementById('shopAddressInput').value = settings.address;
+      document.getElementById('portalUrlInput').value = settings.portalUrl;
+
+      document.getElementById('rateBwInput').value = settings.rates.bw;
+      document.getElementById('rateColorInput').value = settings.rates.color;
+    }
+
+    function buildCustomerPortalUrl() {
+      const base = (settings.portalUrl || window.location.href).split('?')[0];
+      const params = new URLSearchParams({
+        view: 'customer',
+        shop: settings.shopName,
+        prop: settings.proprietor,
+        phone: settings.phone,
+        addr: settings.address,
+        bw: settings.rates.bw,
+        color: settings.rates.color
+      });
+      return `${base}?${params.toString()}`;
+    }
+
+    function renderStandee() {
+      document.getElementById('standeeShopName').textContent = settings.shopName;
+      document.getElementById('standeeProp').textContent = `Prop. ${settings.proprietor}`;
+      document.getElementById('standeeAddress').textContent = settings.address;
+      document.getElementById('standeePhone').textContent = `📞 ${settings.phone}`;
+      document.getElementById('standeeRateBw').textContent = `₹${settings.rates.bw}`;
+      document.getElementById('standeeRateColor').textContent = `₹${settings.rates.color}`;
+
+      const qrContainer = document.getElementById('standeeQrContainer');
+      qrContainer.innerHTML = '';
+      try {
+        new QRCode(qrContainer, {
+          text: buildCustomerPortalUrl(),
+          width: 184,
+          height: 184,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (e) {
+        qrContainer.textContent = 'QR Error';
+      }
+    }
+
+    function downloadStandeeQrPng() {
+      const canvas = document.querySelector('#standeeQrContainer canvas');
+      const img = document.querySelector('#standeeQrContainer img');
+      const src = canvas ? canvas.toDataURL('image/png') : img ? img.src : null;
+      if (!src) return showToast('QR image not ready yet', 'error');
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = 'saishree-online-center-qr.png';
+      a.click();
+      showToast('QR PNG downloaded', 'success');
+    }
+
+    // ==================== CUSTOMER PORTAL ====================
+    function syncCustomerHeader() {
+      document.getElementById('customerShopTitle').textContent = settings.shopName;
+      document.getElementById('customerShopAddress').textContent =
+        `Prop. ${settings.proprietor} • ${settings.address} • 📞 ${settings.phone}`;
+    }
+
+    function handleFileSelection(file) {
+      if (!file) return;
+      if (file.size > 8 * 1024 * 1024) {
+        return showToast('Please select a file under 8MB', 'error');
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        // Auto-estimate PDF page count from raw bytes if possible
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          try {
+            const binary = atob(dataUrl.split(',')[1] || '');
+            const matches = binary.match(/\/Type\s*\/Page[^s]/g);
+            if (matches && matches.length > 0) {
+              document.getElementById('pagesCountInput').value = matches.length;
+              recalculatePrice();
+            }
+          } catch (err) {
+            // Leave manual page count if PDF parsing fails
+          }
+        }
+
+        uploadedFileData = {
+          name: file.name,
+          size: file.size,
+          type: file.type || 'application/octet-stream',
+          dataUrl
+        };
+        renderFilePreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderFilePreview() {
+      const box = document.getElementById('filePreviewBox');
+      const media = document.getElementById('previewMediaContainer');
+      if (!box || !media) return;
+
+      if (!uploadedFileData) {
+        box.classList.add('hidden');
+        media.innerHTML = '';
+        return;
+      }
+
+      box.classList.remove('hidden');
+      document.getElementById('previewFileName').textContent = uploadedFileData.name;
+      document.getElementById('previewFileMeta').textContent = `${(uploadedFileData.size / 1024).toFixed(1)} KB • ${uploadedFileData.type}`;
+
+      if (uploadedFileData.type.startsWith('image/')) {
+        media.innerHTML = `<img src="${uploadedFileData.dataUrl}" alt="Preview" class="max-h-56 w-auto object-contain" />`;
+      } else if (uploadedFileData.type === 'application/pdf') {
+        media.innerHTML = `<embed src="${uploadedFileData.dataUrl}" type="application/pdf" class="w-full h-56" />`;
+      } else {
+        media.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">Preview not available for this file type. Ready to print!</div>`;
+      }
+    }
+
+    function calculateOrder() {
+      const colorMode = document.getElementById('docColorSelect').value;
+      const paperSize = document.getElementById('paperSizeSelect').value;
+      const sides = document.getElementById('sidesSelect').value;
+      const pages = Math.max(1, parseInt(document.getElementById('pagesCountInput').value, 10) || 1);
+      const pageRange = (document.getElementById('pageRangeInput').value || 'All').trim();
+      const copies = Math.max(1, parseInt(document.getElementById('copiesInput').value, 10) || 1);
+
+      const ratePerPage = colorMode === 'color' ? settings.rates.color : settings.rates.bw;
+      const total = pages * copies * ratePerPage;
+      const colorLabel = colorMode === 'color' ? 'Color' : 'B&W';
+      const sidesLabel = sides === 'double' ? 'Duplex' : 'Single-sided';
+
+      return {
+        colorMode,
+        paperSize,
+        sides,
+        pages,
+        pageRange,
+        copies,
+        ratePerPage,
+        total,
+        specSummary: `${colorLabel} • ${paperSize} • ${pages}p × ${copies}c (${pageRange}) • ${sidesLabel}`
+      };
+    }
+
+    function recalculatePrice() {
+      const order = calculateOrder();
+      const baseLabel = document.getElementById('calcBaseLabel');
+      const printCost = document.getElementById('calcPrintCost');
+      const totalCost = document.getElementById('calcTotalCost');
+      if (baseLabel) baseLabel.textContent = `Print (${order.pages}p × ${order.copies}c @ ₹${order.ratePerPage})`;
+      if (printCost) printCost.textContent = `₹${order.total.toFixed(2)}`;
+      if (totalCost) totalCost.textContent = `₹${order.total.toFixed(2)}`;
+    }
+
+    async function submitPrintJob() {
+      const order = calculateOrder();
+      const customerName = document.getElementById('customerNameInput').value.trim() || 'Walk-in Customer';
+      const token = `PRT-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      // Store preview data URL only if under 650KB to respect Firestore 1MB document limit
+      const canSyncPreview = uploadedFileData && uploadedFileData.dataUrl && uploadedFileData.dataUrl.length < 650000;
+
+      const newJob = {
+        id: token,
+        customerName,
+        fileName: uploadedFileData ? uploadedFileData.name : 'Document.pdf',
+        fileType: uploadedFileData ? uploadedFileData.type : 'application/pdf',
+        fileSize: uploadedFileData ? uploadedFileData.size : 0,
+        fileDataUrl: canSyncPreview ? uploadedFileData.dataUrl : '',
+        specSummary: order.specSummary,
+        copies: order.copies,
+        total: order.total,
+        paymentMethod: 'CASH',
+        status: 'Pending',
+        createdAt: new Date().toISOString()
+      };
+
+      activeCustomerToken = token;
+
+      if (db && currentUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'print_jobs', token), newJob);
+        } catch (err) {
+          console.error('Error saving job:', err);
+          showToast('Failed to sync order online', 'error');
+          return;
+        }
+      } else {
+        jobs.unshift(newJob);
+        saveLocalJobs();
+      }
+
+      // Show receipt
+      const card = document.getElementById('customerReceiptCard');
+      card.classList.remove('hidden');
+      document.getElementById('receiptToken').textContent = `#${newJob.id}`;
+      document.getElementById('receiptDetails').innerHTML = `
+        <div><strong>Shop:</strong> ${escapeHtml(settings.shopName)}</div>
+        <div><strong>Customer:</strong> ${escapeHtml(newJob.customerName)}</div>
+        <div><strong>Service:</strong> Document Print</div>
+        <div><strong>File:</strong> ${escapeHtml(newJob.fileName)}</div>
+        <div><strong>Specs:</strong> ${escapeHtml(newJob.specSummary)}</div>
+        <div class="font-bold text-amber-800">Payment: CASH AT COUNTER</div>
+        <div class="text-sm font-extrabold text-slate-900 pt-1">Total Cash to Pay: ₹${newJob.total.toFixed(2)}</div>
+      `;
+
+      card.dataset.receiptText = [
+        `${settings.shopName} - PRINT TOKEN`,
+        `${settings.address} | Ph: ${settings.phone}`,
+        `Token: #${newJob.id}`,
+        `Customer: ${newJob.customerName}`,
+        `Service: Document Print`,
+        `File: ${newJob.fileName}`,
+        `Specs: ${newJob.specSummary}`,
+        `Payment: CASH`,
+        `Total Payable: Rs. ${newJob.total.toFixed(2)}`
+      ].join('\n');
+
+      updateCustomerStatusTracker();
+      const digits = settings.phone.replace(/\D/g, '').slice(-10);
+      document.getElementById('whatsappBtn').href = `https://wa.me/91${digits}?text=${encodeURIComponent(card.dataset.receiptText)}`;
+      showToast(`टोकन #${newJob.id} तयार. ₹${newJob.total.toFixed(2)} रोख द्या.`, 'success');
+    }
+
+    function updateCustomerStatusTracker() {
+      if (!activeCustomerToken) return;
+      const job = jobs.find((j) => j.id === activeCustomerToken);
+      if (!job) return;
+      const badge = document.getElementById('receiptLiveStatus');
+      const sPending = document.getElementById('stepPending');
+      const sPrinting = document.getElementById('stepPrinting');
+      const sDone = document.getElementById('stepDone');
+      if (!badge || !sPending || !sPrinting || !sDone) return;
+
+      badge.textContent = job.status;
+      badge.className = `px-3 py-1 rounded-full text-xs font-bold ${statusBadgeClass(job.status)}`;
+
+      sPending.className = job.status === 'Pending' ? 'text-amber-700 font-bold' : 'text-emerald-600 font-bold';
+      sPending.textContent = job.status === 'Pending' ? '● Pending' : '✓ Pending';
+
+      sPrinting.className = job.status === 'Printing' ? 'text-blue-700 font-bold' : (job.status === 'Done' ? 'text-emerald-600 font-bold' : 'text-slate-400');
+      sPrinting.textContent = job.status === 'Printing' ? '● Printing' : (job.status === 'Done' ? '✓ Printing' : '○ Printing');
+
+      sDone.className = job.status === 'Done' ? 'text-emerald-700 font-bold' : 'text-slate-400';
+      sDone.textContent = job.status === 'Done' ? '● Done (Collect)' : '○ Done';
+    }
+
+    // ==================== PRINT QUEUE / COUNTER ====================
+    function updateQueueBadge() {
+      const activeCount = jobs.filter((j) => j.status !== 'Done').length;
+      document.getElementById('queueBadge').textContent = String(activeCount);
+    }
+
+    function statusBadgeClass(status) {
+      switch (status) {
+        case 'Printing': return 'bg-blue-100 text-blue-800';
+        case 'Done': return 'bg-emerald-100 text-emerald-800';
+        default: return 'bg-amber-100 text-amber-900';
+      }
+    }
+
+    function renderQueue() {
+      const query = (document.getElementById('queueSearchInput').value || '').trim().toLowerCase();
+      const filter = document.getElementById('queueFilterSelect').value;
+      const list = document.getElementById('queueList');
+
+      const filtered = jobs.filter((job) => {
+        const matchesFilter = filter === 'ALL' || job.status === filter;
+        const matchesQuery = !query ||
+          job.id.toLowerCase().includes(query) ||
+          (job.customerName || '').toLowerCase().includes(query) ||
+          (job.fileName || '').toLowerCase().includes(query);
+        return matchesFilter && matchesQuery;
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No print jobs found in live queue.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((job) => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-extrabold text-base text-indigo-700">#${escapeHtml(job.id)}</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-sky-100 text-sky-800">
+                  Document
+                </span>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusBadgeClass(job.status)}">${escapeHtml(job.status)}</span>
+            </div>
+            <div class="text-sm font-bold text-slate-900">${escapeHtml(job.customerName)}</div>
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+              <span class="truncate">📄 ${escapeHtml(job.fileName)}</span>
+              ${job.fileDataUrl ? `<a href="${job.fileDataUrl}" download="${escapeHtml(job.fileName)}" class="shrink-0 text-indigo-600 font-semibold hover:underline">Download</a>` : ''}
+            </div>
+            <div class="text-xs text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-200">${escapeHtml(job.specSummary)}</div>
+            <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
+              <span class="font-bold text-amber-800">Payment: CASH</span>
+              <span class="font-extrabold text-slate-900 text-base">₹${Number(job.total).toFixed(2)}</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button data-set-status="Printing" data-job-id="${escapeHtml(job.id)}" type="button" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold cursor-pointer">
+              Printing
+            </button>
+            <button data-set-status="Done" data-job-id="${escapeHtml(job.id)}" type="button" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold cursor-pointer">
+              Mark Done
+            </button>
+            <button data-slip-id="${escapeHtml(job.id)}" type="button" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
+              Slip
+            </button>
+            <button data-delete-id="${escapeHtml(job.id)}" type="button" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer ml-auto" title="Delete Order">
+              Delete
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('[data-set-status]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-job-id');
+          const status = btn.getAttribute('data-set-status');
+          if (!(db && currentUser)) {
+            jobs = jobs.map((j) => (j.id === id ? { ...j, status } : j));
+            saveLocalJobs();
+            renderQueue();
+            updateCustomerStatusTracker();
+          } else {
+            try {
+              await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'print_jobs', id), { status });
+              showToast(`#${id} marked ${status}`, 'info');
+            } catch (e) {
+              showToast('Failed to update status', 'error');
+            }
+          }
+        });
+      });
+
+      list.querySelectorAll('[data-delete-id]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-delete-id');
+          if (!confirm(`#${id} ऑर्डर काढायची?`)) return;
+          if (!(db && currentUser)) {
+            jobs = jobs.filter((j) => j.id !== id);
+            saveLocalJobs();
+            renderQueue();
+          } else {
+            try {
+              await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'print_jobs', id));
+              showToast(`Order #${id} deleted`, 'info');
+            } catch (e) {
+              showToast('Failed to delete order', 'error');
+            }
+          }
+        });
+      });
+
+      list.querySelectorAll('[data-slip-id]').forEach((btn) => {
+        btn.addEventListener('click', () => openThermalSlip(btn.getAttribute('data-slip-id')));
+      });
+    }
+
+    function openThermalSlip(jobId) {
+      const job = jobs.find((j) => j.id === jobId);
+      if (!job) return;
+      document.getElementById('thermalSlipContent').innerHTML = `
+        <div class="text-center border-b border-dashed border-slate-400 pb-2">
+          <div class="font-bold text-sm">${escapeHtml(settings.shopName)}</div>
+          <div class="text-[10px]">Prop. ${escapeHtml(settings.proprietor)}</div>
+          <div class="text-[10px]">${escapeHtml(settings.address)}</div>
+          <div class="text-[10px]">Ph: ${escapeHtml(settings.phone)}</div>
+        </div>
+        <div class="flex justify-between font-bold text-sm pt-1">
+          <span>TOKEN: #${escapeHtml(job.id)}</span>
+          <span>DOC</span>
+        </div>
+        <div>Customer: ${escapeHtml(job.customerName)}</div>
+        <div>File: ${escapeHtml(job.fileName)}</div>
+        <div>Details: ${escapeHtml(job.specSummary)}</div>
+        <div class="font-bold pt-1">Payment: CASH</div>
+        <div class="border-t border-dashed border-slate-400 pt-2 flex justify-between font-bold text-sm">
+          <span>CASH TOTAL</span>
+          <span>₹${Number(job.total).toFixed(2)}</span>
+        </div>
+        <div class="text-center text-[10px] pt-2">Status: ${escapeHtml(job.status)} • धन्यवाद</div>
+      `;
+      document.getElementById('thermalSlipWrapper').classList.remove('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function loadLocalJobs() {
+      try { jobs = JSON.parse(localStorage.getItem(JOBS_KEY)) || []; } catch (e) { jobs = []; }
+      updateQueueBadge();
+    }
+
+    function saveLocalJobs() {
+      try {
+        localStorage.setItem(JOBS_KEY, JSON.stringify(jobs.map((j) => ({ ...j, fileDataUrl: '' }))));
+      } catch (e) {
+        showToast('ऑर्डर सेव्ह झाली नाही', 'error');
+      }
+      updateQueueBadge();
+    }
+
+    function updateRateOptions() {
+      const sel = document.getElementById('docColorSelect');
+      sel.options[0].textContent = `Black & White (₹${settings.rates.bw} / page)`;
+      sel.options[1].textContent = `Color Print (₹${settings.rates.color} / page)`;
+    }
+
+    function printOnly(id) {
+      const el = document.getElementById(id);
+      el.classList.add('printing');
+      window.print();
+      el.classList.remove('printing');
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key !== JOBS_KEY || db) return;
+      loadLocalJobs();
+      if (currentTab === 'queue') renderQueue();
+      updateCustomerStatusTracker();
+    });
+
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', (e) => e.preventDefault());
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      handleFileSelection(e.dataTransfer.files[0]);
+    });
+
+    // ==================== EVENT BINDINGS ====================
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+    });
+
+    document.getElementById('langToggleBtn').addEventListener('click', () => {
+      currentLang = currentLang === 'mr' ? 'en' : 'mr';
+      applyLanguage();
+    });
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      settings.shopName = document.getElementById('shopNameInput').value.trim() || DEFAULT_SETTINGS.shopName;
+      settings.proprietor = document.getElementById('shopPropInput').value.trim() || DEFAULT_SETTINGS.proprietor;
+      settings.phone = document.getElementById('shopPhoneInput').value.trim() || DEFAULT_SETTINGS.phone;
+      settings.address = document.getElementById('shopAddressInput').value.trim() || DEFAULT_SETTINGS.address;
+      settings.portalUrl = document.getElementById('portalUrlInput').value.trim() || DEFAULT_SETTINGS.portalUrl;
+
+      settings.rates.bw = Math.max(1, parseFloat(document.getElementById('rateBwInput').value) || 5);
+      settings.rates.color = Math.max(1, parseFloat(document.getElementById('rateColorInput').value) || 10);
+
+      saveSettings();
+      renderStandee();
+      syncCustomerHeader();
+      updateRateOptions();
+      recalculatePrice();
+      applyLanguage();
+      showToast('Shop settings & QR standee saved', 'success');
+    });
+
+    document.getElementById('copyPortalLinkBtn').addEventListener('click', () => {
+      const link = buildCustomerPortalUrl();
+      const temp = document.createElement('textarea');
+      temp.value = link;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Customer portal link copied', 'success');
+    });
+
+    document.getElementById('openCustomerFromOwnerBtn').addEventListener('click', () => switchTab('customer'));
+    document.getElementById('printStandeeBtn').addEventListener('click', () => printOnly('standeeCard'));
+    document.getElementById('downloadStandeeBtn').addEventListener('click', downloadStandeeQrPng);
+
+    // File upload
+    document.getElementById('fileInput').addEventListener('change', (e) => handleFileSelection(e.target.files[0]));
+    document.getElementById('removeFileBtn').addEventListener('click', () => {
+      uploadedFileData = null;
+      document.getElementById('fileInput').value = '';
+      renderFilePreview();
+    });
+
+    // Price recalculation listeners
+    [
+      'docColorSelect', 'paperSizeSelect', 'sidesSelect', 'pagesCountInput',
+      'pageRangeInput', 'copiesInput'
+    ].forEach((id) => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', recalculatePrice);
+      el.addEventListener('change', recalculatePrice);
+    });
+
+    document.getElementById('submitPrintJobBtn').addEventListener('click', submitPrintJob);
+    document.getElementById('printReceiptBtn').addEventListener('click', () => printOnly('customerReceiptCard'));
+    document.getElementById('downloadReceiptBtn').addEventListener('click', () => {
+      const text = document.getElementById('customerReceiptCard').dataset.receiptText || '';
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'print-token.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Queue filters & thermal slip
+    document.getElementById('queueSearchInput').addEventListener('input', renderQueue);
+    document.getElementById('queueFilterSelect').addEventListener('change', renderQueue);
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggleText').textContent = soundEnabled ? 'Sound ON' : 'Sound OFF';
+    });
+    document.getElementById('addDemoJobBtn').addEventListener('click', async () => {
+      const token = `PRT-${Math.floor(1000 + Math.random() * 9000)}`;
+      const demoJob = {
+        id: token,
+        customerName: 'Demo Customer',
+        fileName: 'Aadhaar_Card.pdf',
+        specSummary: 'Color • A4 • 1p × 1c • Single-sided',
+        copies: 1,
+        total: settings.rates.color,
+        paymentMethod: 'CASH',
+        status: 'Pending',
+        createdAt: new Date().toISOString()
+      };
+      if (!(db && currentUser)) {
+        jobs.unshift(demoJob);
+        saveLocalJobs();
+        renderQueue();
+      } else {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'print_jobs', token), demoJob);
+          showToast(`Demo job #${token} added live`, 'success');
+        } catch (e) {
+          showToast('Error adding demo job', 'error');
+        }
+      }
+    });
+
+    document.getElementById('printThermalSlipBtn').addEventListener('click', () => printOnly('thermalSlipContent'));
+    document.getElementById('closeThermalSlipBtn').addEventListener('click', () => {
+      document.getElementById('thermalSlipWrapper').classList.add('hidden');
+    });
+
+    // ==================== INIT ====================
+    (function init() {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = { shop: 'shopName', prop: 'proprietor', phone: 'phone', addr: 'address' };
+      Object.entries(fromUrl).forEach(([p, key]) => { if (params.get(p)) settings[key] = params.get(p); });
+      ['bw', 'color'].forEach((k) => { if (Number(params.get(k)) > 0) settings.rates[k] = Number(params.get(k)); });
+      // ग्राहकाला दुकानदाराचे टॅब दाखवू नका
+      if (params.get('view') === 'customer') document.querySelector('nav').classList.add('hidden');
+      loadLocalJobs();
+      updateRateOptions();
+
+      populateOwnerInputs();
+      applyLanguage();
+      updateQueueBadge();
+      renderStandee();
+      syncCustomerHeader();
+      recalculatePrice();
+
+      if (window.lucide) lucide.createIcons();
+      switchTab(params.get('view') === 'customer' ? 'customer' : 'owner');
+      initFirebase();
+    })();
+  </script>
+</body>
+</html>
